@@ -2,6 +2,7 @@ local syncHorde = require('addons.zombies.client.behavior')
 local closeShop = require('addons.zombies.client.shop')
 
 ---@class ZombieSupply
+---@field slot integer
 ---@field kind string
 ---@field coords vector3
 
@@ -9,18 +10,26 @@ local closeShop = require('addons.zombies.client.shop')
 local supplies = {}
 local colors = { medkit = { 76, 222, 120 }, armor = { 78, 159, 255 }, ammo = { 255, 190, 64 } }
 
+---@type table<integer, string>
+local pending = {}
+---@type table<integer, boolean>
+local consumed = {}
+local activeMatch, activeWave = 0, 0
+
 lib.onClient(lib.CLIENT_EVENT.ZOMBIES_SUPPLY, function(item)
+    if source ~= 65535 or type(item) ~= 'table' then return end
     local game = lib.cache.game
     if not game or game.mode ~= 'zombies' or game.state ~= 'running' then return end
+    if item.matchId ~= activeMatch or item.wave ~= activeWave or not item.kind or pending[item.slot] ~= item.kind then return end
     local ped = lib.cache.ped
     if not ped or IsEntityDead(ped) then return end
+    consumed[item.slot] = true
+    pending[item.slot] = nil
     if item.kind == 'medkit' then
         SetEntityHealth(ped, GetEntityMaxHealth(ped))
-    elseif item.kind == 'armor' then
-        SetPedArmour(ped, 100)
     elseif item.kind == 'ammo' then
         AddAmmoToPed(ped, math.floor(joaat(item.weapon)), 90)
-    else
+    elseif item.kind ~= 'armor' then
         return
     end
     lib.ui.sound('pickup')
@@ -30,7 +39,8 @@ end)
 local function reset()
     syncHorde()
     closeShop()
-    supplies = {}
+    supplies, pending, consumed = {}, {}, {}
+    activeMatch, activeWave = 0, 0
 end
 
 ---@class SurvivorHud
@@ -39,6 +49,7 @@ end
 ---@field down? vector3
 
 ---@class ZombieHud
+---@field matchId integer
 ---@field players table<string, SurvivorHud>
 ---@field supplies ZombieSupply[]
 ---@field hordeIds integer[]
@@ -89,6 +100,12 @@ local function update(game)
     end
     syncHorde(state.hordeIds)
     supplies = me.down and {} or state.supplies
+    if activeMatch ~= state.matchId or activeWave ~= state.wave then consumed = {} end
+    activeMatch, activeWave = state.matchId, state.wave
+    pending = {}
+    for _, item in ipairs(supplies) do
+        if not consumed[item.slot] then pending[item.slot] = item.kind end
+    end
     wave = state.seconds and lib.locale('zombies.break', state.wave, state.seconds)
       or lib.locale('zombies.wave', state.wave, state.remaining)
     status = lib.locale('zombies.points', me.points)

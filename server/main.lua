@@ -5,6 +5,7 @@ local games = core.game
 ---@field kills integer
 ---@field tier integer
 ---@field points integer
+---@field nextSupplyAt? integer
 ---@field spawning? integer
 ---@field down? vector3
 ---@field helper? integer
@@ -23,6 +24,7 @@ local games = core.game
 ---@field players table<integer, Survivor>
 ---@field peds table<integer, Zombie>
 ---@field supplies ZombieSupply[]
+---@field bucket integer
 ---@field wave integer
 ---@field active integer
 ---@field pending integer
@@ -70,7 +72,7 @@ local function publish(match, seconds)
         end
     end
     games.setState(match.id, 'zombies', {
-        supplies = match.supplies, hordeIds = hordeIds,
+        matchId = match.id, supplies = match.supplies, hordeIds = hordeIds,
         wave = match.wave, remaining = match.active + match.pending, seconds = seconds,
         players = players, reviveSeconds = config.reviveTime / 1000,
     })
@@ -153,19 +155,26 @@ end
 
 ---@param match ZombieMatch
 ---@param targets table<integer, vector3>
-local function collect(match, targets)
+---@param now integer
+local function collect(match, targets, now)
+    if not match.running or match.ended then return end
     for i = #match.supplies, 1, -1 do
         local item = match.supplies[i]
         for ped, coords in pairs(targets) do
             if #(coords - item.coords) <= 1.8 then
                 local src = NetworkGetEntityOwner(ped)
                 local player = match.players[src]
-                if player and not player.down and GetPlayerPed(tostring(src)) == ped
-                and (item.kind ~= 'medkit' or GetEntityHealth(ped) < 200)
+                if player and not player.down and not player.spawning and now >= (player.nextSupplyAt or 0)
+                and games.getFromPlayer(src) == match.id and GetPlayerPed(tostring(src)) == ped
+                and GetPlayerRoutingBucket(tostring(src)) == match.bucket and GetEntityRoutingBucket(ped) == match.bucket
+                and (item.kind ~= 'medkit' or GetEntityHealth(ped) < GetEntityMaxHealth(ped))
                 and (item.kind ~= 'armor' or GetPedArmour(ped) < 100) then
                     table.remove(match.supplies, i)
+                    player.nextSupplyAt = now + 1000
                     match.dirty = true
+                    if item.kind == 'armor' then SetPedArmour(ped, 100) end
                     lib.emitClient(src, lib.CLIENT_EVENT.ZOMBIES_SUPPLY, {
+                        matchId = match.id, wave = match.wave, slot = item.slot,
                         kind = item.kind, weapon = config.weapons[player.tier].hash,
                     })
                     break
@@ -179,7 +188,7 @@ end
 local function stock(match)
     match.supplies = {}
     for i, item in ipairs(config.supplies) do
-        match.supplies[i] = { kind = item.kind, coords = center + item.offset }
+        match.supplies[i] = { slot = i, kind = item.kind, coords = center + item.offset }
     end
     match.dirty = true
 end
@@ -194,7 +203,7 @@ local function tick(match)
         return
     end
     checkRevives(match, now, targets)
-    collect(match, targets)
+    collect(match, targets, now)
     if match.startsAt then
         if now < match.startsAt then
             publish(match, math.ceil((match.startsAt - now) / 1000))
@@ -255,8 +264,10 @@ core.gamemode.register({
     end,
     events = {
         gameCreated = function(id)
+            local bucket = assert(games.getBucket(id))
+            SetRoutingBucketEntityLockdownMode(bucket, 'strict')
             matches[id] = {
-                id = id, players = {}, peds = {}, supplies = {},
+                id = id, bucket = bucket, players = {}, peds = {}, supplies = {},
                 wave = 1, active = 0, pending = 0, nextSpawn = 0, failures = 0,
             }
         end,
@@ -267,6 +278,7 @@ core.gamemode.register({
             local match = matches[id]
             match.running = true
             stock(match)
+            publish(match, math.ceil(config.intermission / 1000))
             match.startsAt = GetGameTimer() + config.intermission
             for _, player in pairs(match.players) do player.spawning = match.startsAt + 5000 end
             games.addTick(id, 250, function() tick(match) end)

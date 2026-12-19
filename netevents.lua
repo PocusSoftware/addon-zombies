@@ -2,7 +2,7 @@ return {
     client = {
         ZOMBIES_SUPPLY = {
             name = 'pocus_framework:client:zombiesSupply',
-            payload = { kind = 'string', weapon = 'string' },
+            payload = { matchId = 'integer', wave = 'integer', slot = 'integer', kind = 'string', weapon = 'string' },
         },
     },
     callbacks = {

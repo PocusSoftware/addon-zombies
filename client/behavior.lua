@@ -13,6 +13,7 @@ local function configure(ped)
     SetPedCombatAttributes(ped, 17, false)
     SetPedCombatAttributes(ped, 58, true)
     SetPedCombatAttributes(ped, 78, true)
+    SetPedDropsWeaponsWhenDead(ped, false)
     SetPedKeepTask(ped, true)
 end
 

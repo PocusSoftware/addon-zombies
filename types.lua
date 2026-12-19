@@ -11,6 +11,9 @@
 
 ---@class ClientPayload.ZombiesSupply
 ---@field kind string
+---@field matchId integer
+---@field slot integer
+---@field wave integer
 ---@field weapon string
 
 ---@param name never
