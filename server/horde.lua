@@ -1,5 +1,6 @@
 local config = require('addons.zombies.config.server')
 local games = core.game
+local STALL_CHECK_MS <const> = 5000
 ---@type table<integer, ZombieMatch>
 local tracked = {}
 
@@ -60,7 +61,7 @@ local function ownerChanged(ped, owner)
     local zombie = match.peds[ped]
     zombie.ready = owner > 0
     if zombie.ready then
-        zombie.check = GetGameTimer() + 1500
+        zombie.check = GetGameTimer() + STALL_CHECK_MS
         zombie.pos = GetEntityCoords(ped)
     end
 end
@@ -118,7 +119,7 @@ local function pursue(match, ped, zombie, now, targets)
     local refresh = false
     if now >= zombie.check then
         refresh = distance > 2 and #(pos - zombie.pos) < 0.8
-        zombie.check, zombie.pos = now + 1500, pos
+        zombie.check, zombie.pos = now + STALL_CHECK_MS, pos
     end
     if target == zombie.target and not refresh then return end
     if not zombie.initialized then

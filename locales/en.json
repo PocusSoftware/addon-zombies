@@ -5,13 +5,14 @@
         "wave": "WAVE %d   /   %d LEFT",
         "break": "WAVE %d IN %ds",
         "points": "%d PTS",
-        "upgrade": "   /   F6  %s (%d)",
+        "upgrade": "F6  %s (%d)",
         "weapons": {
             "weapon_smg": "SMG",
             "weapon_carbinerifle": "Carbine",
             "weapon_combatmg": "Combat MG"
         },
         "short": "You need %d more points.",
+        "boundary": "Return to the arena within %d seconds.",
         "down": "Downed   /   Wait for a teammate or the next wave",
         "revive": "Stand by the green marker for %d seconds to revive",
         "over": "Squad lost on wave %d. You killed %d zombies.",

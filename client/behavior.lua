@@ -1,8 +1,19 @@
+local IDLE_MS <const> = 1000
+local RETRY_MS <const> = 1500
+
+---@class ZombieControl
+---@field ped integer
+---@field retryAt integer
+---@field anchor? vector3
+---@field since? integer
+---@field chasing? integer
+---@field fleeRetry? integer
+
 ---@type integer[]
 local ids = {}
 ---@type table<string, SurvivorHud>
 local survivors = {}
----@type table<integer, {ped:integer, retryAt:integer}>
+---@type table<integer, ZombieControl>
 local owned = {}
 ---@type TickTask?
 local task
@@ -21,10 +32,9 @@ local function configure(ped)
     SetPedKeepTask(ped, true)
 end
 
----@param ped integer
----@return integer?
-local function nearestSurvivor(ped)
-    local pos = GetEntityCoords(ped)
+---@param pos vector3
+---@return integer?, number
+local function nearestSurvivor(pos)
     ---@type integer?, number
     local nearest, best = nil, math.huge
     for id, survivor in pairs(survivors) do
@@ -39,12 +49,54 @@ local function nearestSurvivor(ped)
             end
         end
     end
-    return nearest
+    return nearest, best
+end
+
+---@param entry ZombieControl
+---@param now integer
+local function recover(entry, now)
+    local ped = entry.ped
+    local fleeing = IsPedFleeing(ped)
+    if not entry.chasing and now < entry.retryAt and not fleeing then return end
+    if IsPedRagdoll(ped) or IsPedGettingUp(ped) or IsPedFalling(ped) or IsPedClimbing(ped)
+    or IsPedJumping(ped) or IsPedPerformingMeleeAction(ped) then
+        entry.anchor, entry.chasing = nil, nil
+        return
+    end
+
+    local pos = GetEntityCoords(ped)
+    if not entry.anchor or #(pos - entry.anchor) >= 0.3 then
+        entry.anchor, entry.since = pos, now
+    end
+    local stalled = now - entry.since >= IDLE_MS
+    if not fleeing and not entry.chasing and not stalled then return end
+
+    local target, distance = nearestSurvivor(pos)
+    if not target then
+        entry.chasing = nil
+        return
+    end
+    if fleeing then
+        if entry.fleeRetry and now < entry.fleeRetry then return end
+        ClearPedTasksImmediately(ped)
+        entry.fleeRetry = now + RETRY_MS
+    end
+    if distance > 2.0 and (fleeing or entry.chasing ~= target) then
+        TaskGoToEntity(ped, target, -1, 1.5, 3.0, 0.0, 0)
+        entry.chasing, entry.anchor, entry.since = target, pos, now
+    elseif distance <= 2.0 or stalled then
+        TaskCombatPed(ped, target, 0, 16)
+        entry.chasing, entry.anchor = nil, nil
+        entry.retryAt = now + RETRY_MS
+    else
+        return
+    end
+    SetPedKeepTask(ped, true)
 end
 
 local function refresh()
     local now = GetGameTimer()
-    ---@type table<integer, {ped:integer, retryAt:integer}>
+    ---@type table<integer, ZombieControl>
     local current = {}
     for _, id in ipairs(ids) do
         if NetworkDoesEntityExistWithNetworkId(id) then
@@ -56,15 +108,7 @@ local function refresh()
                     configure(ped)
                     entry = { ped = ped, retryAt = now }
                 end
-                if now >= entry.retryAt and IsPedFleeing(ped) then
-                    local target = nearestSurvivor(ped)
-                    if target then
-                        ClearPedTasksImmediately(ped)
-                        TaskCombatPed(ped, target, 0, 16)
-                        SetPedKeepTask(ped, true)
-                        entry.retryAt = now + 1500
-                    end
-                end
+                recover(entry, now)
                 current[id] = entry
             end
         end

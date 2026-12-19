@@ -3,9 +3,12 @@ local horde = require('addons.zombies.server.horde')
 local games = core.game
 ---@class Survivor
 ---@field kills integer
+---@field maxWave integer
 ---@field tier integer
 ---@field points integer
 ---@field spawning? integer
+---@field lastInside? vector3
+---@field returnAt? integer
 ---@field down? vector3
 ---@field helper? integer
 ---@field readyAt? integer
@@ -37,6 +40,7 @@ local games = core.game
 ---@type table<integer, ZombieMatch>
 local matches = {}
 local center = config.center
+local RETURN_DELAY <const> = 5000
 ---@type vector4[]
 local spawns = {}
 for i = 1, 4 do
@@ -99,12 +103,13 @@ end
 ---@param player Survivor
 local function revive(match, src, player)
     local down = player.down
+    if down and #(down - center) > config.radius then down = player.lastInside end
     ---@type vector4?
     local coords
     if down and #(down - center) <= config.radius then
         coords = vec4(down.x, down.y, down.z, 0.0)
     end
-    player.down, player.helper, player.readyAt = nil, nil, nil
+    player.down, player.helper, player.readyAt, player.returnAt = nil, nil, nil, nil
     player.spawning = GetGameTimer() + 10000
     games.respawn(match.id, src, coords)
     match.dirty = true
@@ -122,16 +127,40 @@ local function survivors(match, now)
                 local pos = GetEntityCoords(ped)
                 if #(pos - center) <= config.radius then
                     targets[ped] = pos
-                    player.spawning = nil
+                    player.lastInside, player.spawning, player.returnAt = pos, nil, nil
                 elseif not player.spawning then
-                    SetEntityCoords(ped, center.x, center.y, center.z, false, false, false, false)
-                    player.spawning = now + 3000
+                    targets[ped] = pos
                 end
             end
             if player.spawning and now < player.spawning then waiting = true end
         end
     end
     return targets, waiting
+end
+
+---@param match ZombieMatch
+---@param targets table<integer, vector3>
+---@param now integer
+local function checkBoundary(match, targets, now)
+    for ped, pos in pairs(targets) do
+        if #(pos - center) > config.radius then
+            local src = NetworkGetEntityOwner(ped)
+            local player = match.players[src]
+            if player and not player.down and GetPlayerPed(tostring(src)) == ped then
+                local dest = player.lastInside
+                if not player.returnAt then
+                    player.returnAt = now + RETURN_DELAY
+                    lib.notify(src, {
+                        title = lib.locale('zombies.label'), type = 'warning',
+                        description = lib.locale('zombies.boundary', RETURN_DELAY // 1000),
+                    })
+                elseif now >= player.returnAt and dest then
+                    SetEntityCoords(ped, dest.x, dest.y, dest.z, false, false, false, false)
+                    player.returnAt = nil
+                end
+            end
+        end
+    end
 end
 
 ---@param match ZombieMatch
@@ -176,6 +205,35 @@ local function stock(match)
 end
 
 ---@param match ZombieMatch
+local function recordWave(match)
+    for src, player in pairs(match.players) do
+        if match.wave > player.maxWave then
+            local data = games.getData(match.id, src)
+            player.maxWave = math.max(match.wave, data and data.maxWave or 0)
+            if data and player.maxWave > (data.maxWave or 0) then
+                data.maxWave = player.maxWave
+                games.saveData(match.id, src)
+            end
+        end
+    end
+end
+
+---@class ScoreboardRow
+---@field maxWave? integer
+
+---@param src integer
+---@param row ScoreboardRow
+local function addRecord(src, row)
+    local id = games.getFromPlayer(src)
+    if not id then return end
+    local match = matches[id]
+    local player = match and match.players[src]
+    if player then row.maxWave = player.maxWave end
+end
+
+lib.hook.on('scoreboard:row', addRecord)
+
+---@param match ZombieMatch
 local function tick(match)
     if match.ended then return end
     local now = GetGameTimer()
@@ -191,6 +249,7 @@ local function tick(match)
             return
         end
         match.startsAt = nil
+        recordWave(match)
         match.dirty = true
         match.pending = 4 + 2 * match.wave + 3 * (#games.getPlayers(match.id) - 1)
     end
@@ -201,8 +260,11 @@ local function tick(match)
         stock(match)
         match.startsAt = now + config.intermission
         for src, player in pairs(match.players) do
+            player.returnAt = nil
             if player.down then revive(match, src, player) end
         end
+    else
+        checkBoundary(match, targets, now)
     end
     publish(match, match.startsAt and math.ceil(config.intermission / 1000))
 end
@@ -241,7 +303,7 @@ core.gamemode.register({
     options = { fallbackRespawn = false, radioAnimation = false, time = 22, weather = 'HALLOWEEN', infiniteAmmo = false },
     scoreboard = function(id, src)
         local player = matches[id].players[src]
-        return { text = lib.locale('zombies.points', player.points) }
+        return { text = tostring(player.kills) }
     end,
     events = {
         gameCreated = function(id)
@@ -253,7 +315,8 @@ core.gamemode.register({
             }
         end,
         playerJoined = function(id, src)
-            matches[id].players[src] = { kills = 0, points = 0, tier = 1 }
+            local data = games.getData(id, src)
+            matches[id].players[src] = { kills = 0, points = 0, tier = 1, maxWave = data and data.maxWave or 0 }
         end,
         gameStarted = function(id)
             local match = matches[id]

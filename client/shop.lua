@@ -33,7 +33,7 @@ local function catalog()
     rows[#rows + 1] = { label = lib.locale('zombies.close'), select = ui.closeMenu }
     opened = true
     return {
-        title = lib.locale('zombies.shop') .. '  /  ' .. lib.locale('zombies.points', me.points),
+        title = lib.locale('zombies.shop'),
         rows = rows,
         onClose = function() opened = false end,
     }

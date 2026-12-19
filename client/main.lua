@@ -27,12 +27,12 @@ local draw = lib.activeLoop(function() return arrowsEnabled and #revives > 0 end
     if not visible then return 250 end
 end)
 
----@type string?, string?, string?
-local lastWave, lastStatus, lastHint
+---@type string?, string?, string?, string?
+local lastWave, lastStatus, lastHint, lastBalance
 
 local function reset()
     if lastWave then lib.ui.modeHud() end
-    lastWave, lastStatus, lastHint = nil, nil, nil
+    lastWave, lastStatus, lastHint, lastBalance = nil, nil, nil, nil
     revives = {}
     syncHorde()
     closeShop()
@@ -64,10 +64,12 @@ local function update(game)
     revives = {}
     local wave = state.seconds and lib.locale('zombies.break', state.wave, state.seconds)
       or lib.locale('zombies.wave', state.wave, state.remaining)
-    local status = lib.locale('zombies.points', me.points)
+    local balance = lib.locale('zombies.points', me.points)
+    ---@type string?
+    local status
     if me.upgrade then
         local name = lib.locale('zombies.weapons.' .. me.upgrade.hash)
-        status = status .. lib.locale('zombies.upgrade', name, me.upgrade.price)
+        status = lib.locale('zombies.upgrade', name, me.upgrade.price)
     end
     ---@type string?
     local hint
@@ -82,9 +84,9 @@ local function update(game)
             end
         end
     end
-    if lastWave ~= wave or lastStatus ~= status or lastHint ~= hint then
-        lastWave, lastStatus, lastHint = wave, status, hint
-        lib.ui.modeHud(wave, status, hint)
+    if lastWave ~= wave or lastStatus ~= status or lastHint ~= hint or lastBalance ~= balance then
+        lastWave, lastStatus, lastHint, lastBalance = wave, status, hint, balance
+        lib.ui.modeHud(wave, status, hint, balance)
     end
     draw()
 end
