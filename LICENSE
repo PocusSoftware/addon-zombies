@@ -1,0 +1,129 @@
+Pocus Community License 1.0
+
+Required Notice: Pocus Framework, Copyright (c) 2025 Pocus Software and contributors (https://github.com/PocusSoftware/framework)
+Licensed under the Pocus Community License 1.0 or any later version.
+
+
+1. Definitions
+
+"Software" means the project named in the Required Notice that this license comes with, including its source code, assets and documentation, and any part of it, except Third-Party Material.
+
+"Pocus Software" means the person or company that publishes the Software under the name Pocus Software, and anyone who later takes over their rights in the Software, such as a company founded to run it.
+
+"Fork" means any copy of the Software that has been changed, and any work that contains or is based on code from the Software. An Addon is not a Fork.
+
+"Addon" means a separate work, such as a plugin, extension or mod, that uses the Software only through its public interfaces, such as APIs, exports, events, or files it loads from an installed copy of the Software, and that does not contain code copied from the Software. Addons that come with the Software are part of the Software.
+
+"Third-Party Material" means parts of the Software that belong to others, such as images, textures, models, fonts or code from other projects, products or games. This license does not cover Third-Party Material. It stays under the terms of its owners.
+
+"You" means anyone who uses the Software under this license.
+
+"Share" means giving a copy of the Software or a Fork to anyone else, in any way. Running the Software or a Fork, or letting others use it over a network, is not Sharing, even when parts of it are automatically sent to their devices as part of that use, such as client files a game server sends to players or scripts a website sends to browsers.
+
+
+2. What You May Do
+
+You may, free of charge:
+
+  a. use and run the Software;
+  b. read and learn from the Software;
+  c. change the Software and make Forks;
+  d. Share the Software and Forks, as long as You follow Sections 4 to 6.
+
+
+3. Making Money
+
+You may earn money from a project that runs the Software, such as a server, community or service You operate, as long as You follow the rules below. The money must come from Your own work, not from the Software.
+
+You must not, without written permission from Pocus Software:
+
+  a. sell or rent the Software or a Fork, or license it to others for a fee;
+  b. charge for access to the Software, a Fork, or their source code, including putting them behind any paywall or paid membership;
+  c. sell services that mainly consist of providing the Software or a Fork to others, such as paid setups or ready-made packages built on it;
+  d. charge anyone for access to a server, website, app or other service that runs the Software or a Fork, such as entry fees, paid whitelists, or paid memberships or subscriptions needed to join it;
+  e. charge for access to, or for any advantage in, anything the Software or a Fork provides, such as its features, game modes, items, perks, ranks or queue priority.
+
+You may sell Addons and other content You created Yourself, charge for access to them, and sell perks within them, as long as the payment gives no access to, or advantage in, anything the Software or a Fork provides.
+
+This license does not cover the code of Addons You make Yourself. You may license them as You choose and keep their source code private. Any name policy that comes with the Software still applies to how You name and describe them.
+
+
+4. Keeping It Open
+
+If You Share a Fork, You must:
+
+  a. Share it under this license only, in a version allowed by the Required Notice (see Section 12);
+  b. include the full source code, readable and not encrypted or obfuscated;
+  c. include a copy of this license, the Required Notice, and any name policy that comes with the Software.
+
+Changes You keep to Yourself and never Share do not have to be published. This includes changes You only run on Your own server.
+
+
+5. Credit
+
+You must not remove or change the Required Notice, copyright notices, or author and license information. You may add Your own copyright notice for Your changes next to them.
+
+You must not claim to be the author or owner of the Software, or present a Fork as Your own original work.
+
+If You release a Fork as Your own separate project, You must give it a different name, state clearly that it is based on the Software, and link to the original repository named in the Required Notice.
+
+This does not apply to Forks that only exist to contribute changes back to the Software, such as forks used for pull requests, or to keep a copy of the Software, such as mirrors and backups. These may keep the original name.
+
+Any name policy that comes with the Software, such as NAME_POLICY.md, is part of this license. It explains how the names and logos of Pocus Software may be used.
+
+
+6. Artificial Intelligence
+
+You must not use the Software or a Fork, or any part of them:
+
+  a. to train, fine-tune or improve an artificial intelligence model, or to build data sets for that purpose;
+  b. as input for an artificial intelligence tool in order to recreate, rewrite or clone the Software.
+
+You may use AI coding tools when contributing to the Software or when building Your own project with it, as long as You follow this license.
+
+Pocus Software expressly reserves the use of the Software for text and data mining for the purpose of training or developing artificial intelligence, as provided for in Article 4(3) of Directive (EU) 2019/790 and Section 44b(3) of the German Copyright Act (UrhG).
+
+
+7. Contributions
+
+Contributions are accepted only under the agreement in CONTRIBUTING.md, if included with the Software.
+
+
+8. Ending This License
+
+If You break this license, Your rights under it end.
+
+If it is Your first time and You fix the problem within 30 days after Pocus Software tells You about it, Your rights come back.
+
+
+9. Other Permissions
+
+Pocus Software may give extra permissions, including for commercial use, in a separate written agreement. Contact info@pocus.software.
+
+
+10. No Warranty and Limited Liability
+
+The Software is given free of charge. It is a work in progress and is provided "as is", without any warranty that it is free of defects or fit for a particular purpose.
+
+Pocus Software and contributors are only liable for damage they caused on purpose or by gross negligence, and for defects they knowingly concealed.
+
+This does not limit liability for injury to life, body or health, liability under product liability law, or any other liability that cannot be limited by law.
+
+
+11. If a Part Is Invalid
+
+If any part of this license cannot be enforced, the rest still applies, and that part is applied as closely as possible to what it was meant to do.
+
+
+12. New Versions of This License
+
+Pocus Software may publish new versions of this license. Each version has its own number.
+
+If the Required Notice says "or any later version", You may use the Software under this version of the license or, if You choose, under any later version published by Pocus Software. Otherwise, only this version applies.
+
+Pocus Software may release new versions of the Software under a later version of this license. Copies You already received keep the license they came with.
+
+
+13. Applicable Law
+
+This license is governed by the law of the Federal Republic of Germany, without its conflict of law rules. If You are a consumer, You keep any protection given to You by the mandatory law of the country where You live.
