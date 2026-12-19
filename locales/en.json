@@ -1,0 +1,17 @@
+{
+    "zombies": {
+        "label": "Zombies",
+        "team": "Survivors",
+        "wave": "WAVE %d   /   %d LEFT",
+        "break": "WAVE %d IN %ds",
+        "points": "%d PTS",
+        "upgrade": "   /   /zbuy %s (%d)",
+        "weapons": { "weapon_smg": "SMG", "weapon_carbinerifle": "Carbine", "weapon_combatmg": "Combat MG" },
+        "help": "Buy the next weapon in Zombies.",
+        "short": "You need %d more points.",
+        "down": "Downed   /   Wait for a teammate or the next wave",
+        "revive": "Stand by the green marker for %d seconds to revive",
+        "over": "Squad lost on wave %d. You killed %d zombies.",
+        "failed": "Zombies could not spawn. The match has ended."
+    }
+}
