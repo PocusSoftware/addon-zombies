@@ -1,0 +1,17 @@
+name: Webhook
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  discord:
+    name: Discord Webhook
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord webhook
+        uses: Qbox-project/pipeline-pling@861fcdb2afd72c5fe95e0fa1813a9f0c840914ce
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK }}
