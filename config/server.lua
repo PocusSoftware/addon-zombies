@@ -6,6 +6,11 @@ return {
     intermission = 8000,
     reviveTime = 3000,
     pointsPerKill = 100,
+    supplies = {
+        { kind = 'medkit', offset = vec3(14.0, 3.0, 0.0) },
+        { kind = 'armor', offset = vec3(-12.0, 10.0, 0.0) },
+        { kind = 'ammo', offset = vec3(-5.0, -14.0, 0.0) },
+    },
     weapons = {
         { hash = 'weapon_pistol', price = 0 },
         { hash = 'weapon_smg', price = 750 },

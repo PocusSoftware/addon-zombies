@@ -6,6 +6,7 @@ local tracked = {}
 ---@param match ZombieMatch
 ---@param ped integer
 local function remove(match, ped)
+    match.dirty = true
     tracked[ped] = nil
     match.peds[ped] = nil
     match.active = match.active - 1
@@ -54,10 +55,12 @@ end
 ---@param ped integer
 ---@param owner integer
 local function ownerChanged(ped, owner)
-    local zombie = tracked[ped].peds[ped]
+    local match = tracked[ped]
+    if not match then return end
+    local zombie = match.peds[ped]
     zombie.ready = owner > 0
     if zombie.ready then
-        zombie.check = GetGameTimer() + 15000
+        zombie.check = GetGameTimer() + 1500
         zombie.pos = GetEntityCoords(ped)
     end
 end
@@ -83,6 +86,7 @@ local function spawn(match, targets)
         onLost = replace,
     })
     if not ped then return false end
+    match.dirty = true
     tracked[ped] = match
     match.peds[ped] = {}
     match.active = match.active + 1
@@ -93,6 +97,7 @@ end
 ---@param ped integer
 local function attack(ped)
     local match = tracked[ped]
+    if not match then return end
     local target = match.peds[ped].target
     if not target or GetEntityHealth(ped) <= 0 or not DoesEntityExist(target) or not IsPedAPlayer(target) then return end
     local survivor = match.players[NetworkGetEntityOwner(target)]
@@ -110,11 +115,12 @@ local function pursue(match, ped, zombie, now, targets)
     ---@type vector3
     local pos = GetEntityCoords(ped)
     local target, distance = nearest(pos, targets)
+    local refresh = false
     if now >= zombie.check then
-        if distance > 4 and #(pos - zombie.pos) < 1 then return replace(ped) end
-        zombie.check, zombie.pos = now + 15000, pos
+        refresh = distance > 2 and #(pos - zombie.pos) < 0.8
+        zombie.check, zombie.pos = now + 1500, pos
     end
-    if target == zombie.target then return end
+    if target == zombie.target and not refresh then return end
     if not zombie.initialized then
         zombie.initialized = true
         SetPedArmour(ped, math.min(100, (match.wave - 1) * 10))

@@ -22,6 +22,7 @@ local games = core.game
 ---@field id integer
 ---@field players table<integer, Survivor>
 ---@field peds table<integer, Zombie>
+---@field supplies ZombieSupply[]
 ---@field wave integer
 ---@field active integer
 ---@field pending integer
@@ -61,7 +62,15 @@ local function publish(match, seconds)
             points = player.points, upgrade = config.weapons[player.tier + 1], down = player.down,
         }
     end
+    ---@type integer[]
+    local hordeIds = {}
+    for ped in pairs(match.peds) do
+        if games.getPedOwner(match.id, ped) then
+            hordeIds[#hordeIds + 1] = NetworkGetNetworkIdFromEntity(ped)
+        end
+    end
     games.setState(match.id, 'zombies', {
+        supplies = match.supplies, hordeIds = hordeIds,
         wave = match.wave, remaining = match.active + match.pending, seconds = seconds,
         players = players, reviveSeconds = config.reviveTime / 1000,
     })
@@ -143,6 +152,39 @@ local function checkRevives(match, now, targets)
 end
 
 ---@param match ZombieMatch
+---@param targets table<integer, vector3>
+local function collect(match, targets)
+    for i = #match.supplies, 1, -1 do
+        local item = match.supplies[i]
+        for ped, coords in pairs(targets) do
+            if #(coords - item.coords) <= 1.8 then
+                local src = NetworkGetEntityOwner(ped)
+                local player = match.players[src]
+                if player and not player.down and GetPlayerPed(tostring(src)) == ped
+                and (item.kind ~= 'medkit' or GetEntityHealth(ped) < 200)
+                and (item.kind ~= 'armor' or GetPedArmour(ped) < 100) then
+                    table.remove(match.supplies, i)
+                    match.dirty = true
+                    lib.emitClient(src, lib.CLIENT_EVENT.ZOMBIES_SUPPLY, {
+                        kind = item.kind, weapon = config.weapons[player.tier].hash,
+                    })
+                    break
+                end
+            end
+        end
+    end
+end
+
+---@param match ZombieMatch
+local function stock(match)
+    match.supplies = {}
+    for i, item in ipairs(config.supplies) do
+        match.supplies[i] = { kind = item.kind, coords = center + item.offset }
+    end
+    match.dirty = true
+end
+
+---@param match ZombieMatch
 local function tick(match)
     if match.ended then return end
     local now = GetGameTimer()
@@ -152,6 +194,7 @@ local function tick(match)
         return
     end
     checkRevives(match, now, targets)
+    collect(match, targets)
     if match.startsAt then
         if now < match.startsAt then
             publish(match, math.ceil((match.startsAt - now) / 1000))
@@ -165,6 +208,7 @@ local function tick(match)
     if match.failures >= 5 then return finish(match, true) end
     if match.pending + match.active == 0 then
         match.wave = match.wave + 1
+        stock(match)
         match.startsAt = now + config.intermission
         for src, player in pairs(match.players) do
             if player.down then revive(match, src, player) end
@@ -173,25 +217,29 @@ local function tick(match)
     publish(match, match.startsAt and math.ceil(config.intermission / 1000))
 end
 
-lib.addCommand('zbuy', { help = lib.locale('zombies.help') }, function(src)
+lib.callback.register(lib.CALLBACK.ZOMBIES_BUY, function(src, weapon)
     local id = games.getFromPlayer(src)
-    if not id then return end
+    if not id then return false end
     local match = matches[id]
-    if not match or not match.running or match.ended then return end
+    if not match or not match.running or match.ended then return false end
     local player = match.players[src]
+    if not player or player.down then return false end
+    local ped = GetPlayerPed(tostring(src))
+    if ped == 0 or not DoesEntityExist(ped) or GetEntityHealth(ped) <= 0 then return false end
     local upgrade = config.weapons[player.tier + 1]
-    if player.down or not upgrade then return end
+    if not upgrade or weapon ~= upgrade.hash then return false end
     if player.points < upgrade.price then
         lib.notify(src, {
             title = lib.locale('zombies.label'),
             description = lib.locale('zombies.short', upgrade.price - player.points), type = 'info',
         })
-        return
+        return false
     end
     player.points = player.points - upgrade.price
     player.tier = player.tier + 1
     games.setLoadout(src, loadout(id, src))
     match.dirty = true
+    return true
 end)
 
 core.gamemode.register({
@@ -200,7 +248,7 @@ core.gamemode.register({
     requiredPlayers = 1, maxPlayers = 4, lobby = true, joinPolicy = 'lobby',
     teams = { { id = 'survivors', label = lib.locale('zombies.team') } },
     spawnPoints = spawns, loadout = loadout, onDeath = 'none', hud = false,
-    options = { fallbackRespawn = false, radioAnimation = false, time = 22, weather = 'FOGGY' },
+    options = { fallbackRespawn = false, radioAnimation = false, time = 22, weather = 'HALLOWEEN', infiniteAmmo = false },
     scoreboard = function(id, src)
         local player = matches[id].players[src]
         return { text = lib.locale('zombies.points', player.points) }
@@ -208,7 +256,7 @@ core.gamemode.register({
     events = {
         gameCreated = function(id)
             matches[id] = {
-                id = id, players = {}, peds = {},
+                id = id, players = {}, peds = {}, supplies = {},
                 wave = 1, active = 0, pending = 0, nextSpawn = 0, failures = 0,
             }
         end,
@@ -218,6 +266,7 @@ core.gamemode.register({
         gameStarted = function(id)
             local match = matches[id]
             match.running = true
+            stock(match)
             match.startsAt = GetGameTimer() + config.intermission
             for _, player in pairs(match.players) do player.spawning = match.startsAt + 5000 end
             games.addTick(id, 250, function() tick(match) end)

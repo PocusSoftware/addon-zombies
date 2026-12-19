@@ -1,3 +1,38 @@
+local syncHorde = require('addons.zombies.client.behavior')
+local closeShop = require('addons.zombies.client.shop')
+
+---@class ZombieSupply
+---@field kind string
+---@field coords vector3
+
+---@type ZombieSupply[]
+local supplies = {}
+local colors = { medkit = { 76, 222, 120 }, armor = { 78, 159, 255 }, ammo = { 255, 190, 64 } }
+
+lib.onClient(lib.CLIENT_EVENT.ZOMBIES_SUPPLY, function(item)
+    local game = lib.cache.game
+    if not game or game.mode ~= 'zombies' or game.state ~= 'running' then return end
+    local ped = lib.cache.ped
+    if not ped or IsEntityDead(ped) then return end
+    if item.kind == 'medkit' then
+        SetEntityHealth(ped, GetEntityMaxHealth(ped))
+    elseif item.kind == 'armor' then
+        SetPedArmour(ped, 100)
+    elseif item.kind == 'ammo' then
+        AddAmmoToPed(ped, math.floor(joaat(item.weapon)), 90)
+    else
+        return
+    end
+    lib.ui.sound('pickup')
+    lib.ui.feed(lib.locale('zombies.' .. item.kind))
+end)
+
+local function reset()
+    syncHorde()
+    closeShop()
+    supplies = {}
+end
+
 ---@class SurvivorHud
 ---@field points integer
 ---@field upgrade? {hash: string, price: integer}
@@ -5,6 +40,8 @@
 
 ---@class ZombieHud
 ---@field players table<string, SurvivorHud>
+---@field supplies ZombieSupply[]
+---@field hordeIds integer[]
 ---@field wave integer
 ---@field remaining integer
 ---@field seconds? integer
@@ -27,6 +64,13 @@ local draw = lib.activeLoop(function() return wave ~= nil end, function()
     text(wave, 0.045, 0.55)
     text(status, 0.084, 0.38)
     if hint then text(hint, 0.83, 0.42) end
+    for _, item in ipairs(supplies) do
+        local pos, color = item.coords, colors[item.kind]
+        DrawMarker(1, pos.x, pos.y, pos.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            1.6, 1.6, 0.35, color[1], color[2], color[3], 175, false, false, 2, false, '', '', false)
+        DrawMarker(2, pos.x, pos.y, pos.z + 0.25, 0.0, 0.0, 0.0, 0.0, 180.0, 0.0,
+            0.35, 0.35, 0.35, color[1], color[2], color[3], 225, true, true, 2, false, '', '', false)
+    end
     for _, pos in ipairs(markers) do
         DrawMarker(0, pos.x, pos.y, pos.z + 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
             0.45, 0.45, 0.45, 75, 235, 145, 210, true, true, 2, false, '', '', false)
@@ -40,8 +84,11 @@ local function update(game)
     local me = state and state.players[tostring(lib.cache.serverId)]
     if not state or not me or game.state ~= 'running' then
         wave = nil
+        reset()
         return
     end
+    syncHorde(state.hordeIds)
+    supplies = me.down and {} or state.supplies
     wave = state.seconds and lib.locale('zombies.break', state.wave, state.seconds)
       or lib.locale('zombies.wave', state.wave, state.remaining)
     status = lib.locale('zombies.points', me.points)
@@ -51,6 +98,7 @@ local function update(game)
     end
     markers, hint = {}, nil
     if me.down then
+        closeShop()
         hint = lib.locale('zombies.down')
     else
         for _, player in pairs(state.players) do
@@ -64,5 +112,8 @@ end
 core.gamemode.registerClient('zombies', {
     onEnter = update,
     onUpdate = update,
-    onLeave = function() wave = nil end,
+    onLeave = function()
+        wave = nil
+        reset()
+    end,
 })
