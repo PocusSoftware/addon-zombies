@@ -5,7 +5,6 @@ local games = core.game
 ---@field kills integer
 ---@field tier integer
 ---@field points integer
----@field nextSupplyAt? integer
 ---@field spawning? integer
 ---@field down? vector3
 ---@field helper? integer
@@ -23,7 +22,6 @@ local games = core.game
 ---@field id integer
 ---@field players table<integer, Survivor>
 ---@field peds table<integer, Zombie>
----@field supplies ZombieSupply[]
 ---@field bucket integer
 ---@field wave integer
 ---@field active integer
@@ -72,7 +70,7 @@ local function publish(match, seconds)
         end
     end
     games.setState(match.id, 'zombies', {
-        matchId = match.id, supplies = match.supplies, hordeIds = hordeIds,
+        hordeIds = hordeIds,
         wave = match.wave, remaining = match.active + match.pending, seconds = seconds,
         players = players, reviveSeconds = config.reviveTime / 1000,
     })
@@ -100,9 +98,15 @@ end
 ---@param src integer
 ---@param player Survivor
 local function revive(match, src, player)
+    local down = player.down
+    ---@type vector4?
+    local coords
+    if down and #(down - center) <= config.radius then
+        coords = vec4(down.x, down.y, down.z, 0.0)
+    end
     player.down, player.helper, player.readyAt = nil, nil, nil
     player.spawning = GetGameTimer() + 10000
-    games.respawn(match.id, src)
+    games.respawn(match.id, src, coords)
     match.dirty = true
 end
 
@@ -154,42 +158,20 @@ local function checkRevives(match, now, targets)
 end
 
 ---@param match ZombieMatch
----@param targets table<integer, vector3>
----@param now integer
-local function collect(match, targets, now)
-    if not match.running or match.ended then return end
-    for i = #match.supplies, 1, -1 do
-        local item = match.supplies[i]
-        for ped, coords in pairs(targets) do
-            if #(coords - item.coords) <= 1.8 then
-                local src = NetworkGetEntityOwner(ped)
-                local player = match.players[src]
-                if player and not player.down and not player.spawning and now >= (player.nextSupplyAt or 0)
-                and games.getFromPlayer(src) == match.id and GetPlayerPed(tostring(src)) == ped
-                and GetPlayerRoutingBucket(tostring(src)) == match.bucket and GetEntityRoutingBucket(ped) == match.bucket
-                and (item.kind ~= 'medkit' or GetEntityHealth(ped) < GetEntityMaxHealth(ped))
-                and (item.kind ~= 'armor' or GetPedArmour(ped) < 100) then
-                    table.remove(match.supplies, i)
-                    player.nextSupplyAt = now + 1000
-                    match.dirty = true
-                    if item.kind == 'armor' then SetPedArmour(ped, 100) end
-                    lib.emitClient(src, lib.CLIENT_EVENT.ZOMBIES_SUPPLY, {
-                        matchId = match.id, wave = match.wave, slot = item.slot,
-                        kind = item.kind, weapon = config.weapons[player.tier].hash,
-                    })
-                    break
-                end
-            end
-        end
-    end
-end
-
----@param match ZombieMatch
 local function stock(match)
-    match.supplies = {}
-    for i, item in ipairs(config.supplies) do
-        match.supplies[i] = { slot = i, kind = item.kind, coords = center + item.offset }
+    local function weapon(src)
+        return config.weapons[match.players[src].tier].hash
     end
+    ---@type GamePickup[]
+    local items = {}
+    for i, item in ipairs(config.supplies) do
+        items[i] = { kind = item.kind, coords = center + item.offset, weapon = item.kind == 'ammo' and weapon or nil }
+    end
+    games.setPickups(match.id, 'zombies', items, function(src, ped)
+        local player = match.players[src]
+        return not match.ended and player ~= nil and not player.down and not player.spawning
+          and #(GetEntityCoords(ped) - center) <= config.radius
+    end)
     match.dirty = true
 end
 
@@ -203,7 +185,6 @@ local function tick(match)
         return
     end
     checkRevives(match, now, targets)
-    collect(match, targets, now)
     if match.startsAt then
         if now < match.startsAt then
             publish(match, math.ceil((match.startsAt - now) / 1000))
@@ -267,7 +248,7 @@ core.gamemode.register({
             local bucket = assert(games.getBucket(id))
             SetRoutingBucketEntityLockdownMode(bucket, 'strict')
             matches[id] = {
-                id = id, bucket = bucket, players = {}, peds = {}, supplies = {},
+                id = id, bucket = bucket, players = {}, peds = {},
                 wave = 1, active = 0, pending = 0, nextSpawn = 0, failures = 0,
             }
         end,

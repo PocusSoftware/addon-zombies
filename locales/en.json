@@ -18,9 +18,6 @@
         "failed": "Zombies could not spawn. The match has ended.",
         "shop": "Survival shop",
         "maxTier": "All upgrades unlocked",
-        "close": "Close",
-        "medkit": "Health restored",
-        "armor": "Armor restored",
-        "ammo": "+90 rounds"
+        "close": "Close"
     }
 }
