@@ -1,7 +1,7 @@
-Pocus Community License 1.0
+Pocus Community License 1.1
 
 Required Notice: Pocus Framework, Copyright (c) 2025 Pocus Software and contributors (https://github.com/PocusSoftware/framework)
-Licensed under the Pocus Community License 1.0 or any later version.
+Licensed under the Pocus Community License 1.1 or any later version.
 
 
 1. Definitions
@@ -72,16 +72,23 @@ This does not apply to Forks that only exist to contribute changes back to the S
 Any name policy that comes with the Software, such as NAME_POLICY.md, is part of this license. It explains how the names and logos of Pocus Software may be used.
 
 
-6. Artificial Intelligence
+6. Artificial Intelligence and Text and Data Mining
 
-You must not use the Software or a Fork, or any part of them:
+You may use AI tools to contribute to the Software, maintain a Fork or build Your own project with the Software. For example, You may ask a tool to explain code, find bugs, refactor a function, write tests or update documentation. You remain responsible for following this license when You use or Share the results.
 
-  a. to train, fine-tune or improve an artificial intelligence model, or to build data sets for that purpose;
-  b. as input for an artificial intelligence tool in order to recreate, rewrite or clone the Software.
+Unless Pocus Software gives You written permission under Section 9, You must not use the Software, a Fork or any part of either:
 
-You may use AI coding tools when contributing to the Software or when building Your own project with it, as long as You follow this license.
+  a. to train, fine-tune, distil or otherwise improve an AI model, including by using it to evaluate a model for that purpose;
+  b. to collect or prepare training material for any of those purposes, including by crawling, scraping, indexing or generating synthetic data;
+  c. as input to an AI tool to recreate, rewrite or clone the Software.
 
-Pocus Software expressly reserves the use of the Software for text and data mining for the purpose of training or developing artificial intelligence, as provided for in Article 4(3) of Directive (EU) 2019/790 and Section 44b(3) of the German Copyright Act (UrhG).
+These restrictions apply to commercial and non-commercial uses alike. You must not arrange for anyone else to do these things for You or knowingly supply material for these purposes. Sharing a Fork under Section 4 in a public repository does not by itself violate this rule.
+
+You may let a service provider process the material on Your behalf for the permitted tasks above. This gives the provider no permission to keep or reuse it for model development. Use only services whose applicable terms and settings exclude such use of Your inputs and outputs.
+
+To the extent permitted by law, Pocus Software reserves the rights to text and data mining of the Software and Forks for AI model training and development under Article 4(3) of Directive (EU) 2019/790 and Section 44b(3) of the German Copyright Act (UrhG). This section leaves intact any rights that applicable law does not allow the parties to restrict.
+
+{"pcl":"1.1","scope":["Software","Forks"],"tdm":{"ai_model_training":"reserved","ai_model_development":"reserved"},"permissions":"mailto:info@pocus.software"}
 
 
 7. Contributions
